@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { hasCoolDailyLow, hasHotDailyHigh, hasRainSignal } from "@/lib/forecast-conditions";
 import type { Day } from "@/lib/itinerary";
 import { fallbackDays, formatTripDate, TRIP_TIME_ZONE, type ForecastEntry } from "@/lib/weather";
-import { getWeatherCode, isRainWeatherCode, isSnowOrStormWeatherCode } from "@/lib/weather-codes";
+import { getWeatherCode, isSnowOrStormWeatherCode } from "@/lib/weather-codes";
 
 import { Timeline, type Filter } from "./timeline";
 import { useLiveWeather } from "./use-live-weather";
@@ -32,15 +33,15 @@ function guidance(f: Readonly<ForecastEntry>): string[] {
     hints.push("Recheck conditions before outdoor plans.");
   }
 
-  if (isRainWeatherCode(f.code) || (f.precipPct ?? 0) >= 35 || (f.precipMm ?? 0) >= 1) {
+  if (hasRainSignal(f)) {
     hints.push("Carry a rain jacket or umbrella.");
   }
 
-  if ((f.feelsMinC ?? f.minC) <= 15) {
+  if (hasCoolDailyLow(f)) {
     hints.push("Bring a light layer for cool mornings and evenings.");
   }
 
-  if (f.maxC >= 27) {
+  if (hasHotDailyHigh(f)) {
     hints.push("Wear a breathable layer and carry water.");
   }
 

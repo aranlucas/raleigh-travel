@@ -78,6 +78,8 @@ jobs:
         shell: bash
         run: |
           git show 50311a60c967464da1d8be297908d6eb93553717:src/components/trip-packing.tsx > src/components/trip-packing.tsx
+          # Keep this historical proof pinned while current CI runs the full test file.
+          git show 6e6e4639b3cf6d3eb8d395564bf8f99c3da8d81a:test/components/trip-packing.test.tsx > test/components/trip-packing.test.tsx
           set +e
           pnpm exec vitest run test/components/trip-packing.test.tsx --reporter=json --outputFile=baseline.json
           result=$?
