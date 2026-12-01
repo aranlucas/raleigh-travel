@@ -1,6 +1,7 @@
+import { hasRainSignal } from "./forecast-conditions";
 import type { Day, PlanLink } from "./itinerary";
 import type { ForecastEntry } from "./weather";
-import { getWeatherCode, isRainWeatherCode, isSnowOrStormWeatherCode } from "./weather-codes";
+import { getWeatherCode, isSnowOrStormWeatherCode } from "./weather-codes";
 
 export type WeatherSuggestion = Readonly<{
   title: string;
@@ -17,7 +18,7 @@ export function weatherSuggestion(day: Day, f: ForecastEntry | null): WeatherSug
 
   const stormOrSnow = isSnowOrStormWeatherCode(f.code) || [56, 57, 66, 67].includes(f.code ?? -1);
   const windy = Math.max(f.windKph ?? 0, f.gustKph ?? 0) >= 40;
-  const wet = isRainWeatherCode(f.code) || (f.precipPct ?? 0) >= 35 || (f.precipMm ?? 0) >= 1;
+  const wet = hasRainSignal(f);
   const hot = Math.max(f.maxC, f.feelsMaxC ?? f.maxC) >= 27;
   const cold = (f.feelsMaxC ?? f.maxC) <= 15;
 

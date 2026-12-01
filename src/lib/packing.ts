@@ -1,5 +1,5 @@
+import { hasCoolDailyLow, hasHotDailyHigh, hasRainSignal } from "./forecast-conditions";
 import { formatTripDate, type WeatherResponse } from "./weather";
-import { isRainWeatherCode } from "./weather-codes";
 
 export type PackingItem = Readonly<{
   id: string;
@@ -139,15 +139,15 @@ export function packingWeatherNotes(weather: Readonly<WeatherResponse> | null): 
 
     const date = formatTripDate(day.isoDate);
 
-    if (f.maxC >= 27) {
+    if (hasHotDailyHigh(f)) {
       notes.push(`${date}: breathable tops and shorts will be useful in the heat.`);
     }
 
-    if (isRainWeatherCode(f.code) || (f.precipPct ?? 0) >= 35 || (f.precipMm ?? 0) >= 1) {
+    if (hasRainSignal(f)) {
       notes.push(`${date}: keep your hooded jacket and spare socks ready for rain.`);
     }
 
-    if ((f.feelsMinC ?? f.minC) <= 15) {
+    if (hasCoolDailyLow(f)) {
       notes.push(`${date}: keep the light layer handy for cooler mornings and evenings.`);
     }
   }
