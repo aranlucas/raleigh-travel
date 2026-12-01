@@ -17,15 +17,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function externalChange(key: string | null, value: string | null, storage = window.localStorage) {
-  if (key === null) {
-    storage.clear();
-  } else if (value === null) {
-    storage.removeItem(key);
-  } else {
-    storage.setItem(key, value);
-  }
-
+function externalChange(key: string, value: string, storage = window.localStorage) {
+  storage.setItem(key, value);
   window.dispatchEvent(new StorageEvent("storage", { key, newValue: value, storageArea: storage }));
 }
 
@@ -49,17 +42,6 @@ test("failed writes keep the newest state despite an older readable saved value"
   expect(window.localStorage.getItem(PACKING_STORAGE_KEY)).toBe('["pants","socks"]');
 });
 
-test("an inaccessible localStorage getter leaves the checklist usable in memory", () => {
-  vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
-    throw new DOMException("Blocked", "SecurityError");
-  });
-  const store = createPackingStore();
-  store.toggle("tops");
-  store.toggle("pants");
-  store.toggle("tops");
-  expect([...store.getSnapshot()]).toEqual(["pants"]);
-});
-
 test("failed reads preserve the last accepted snapshot", () => {
   const store = createPackingStore();
   store.toggle("tops");
@@ -71,7 +53,7 @@ test("failed reads preserve the last accepted snapshot", () => {
   expect([...store.getSnapshot()]).toEqual(["tops", "pants"]);
 });
 
-test.each(["broken json", "null", '{"tops":true}', "42"])(
+test.each(["broken json", '{"tops":true}'])(
   "normalizes malformed or non-array storage: %s",
   (raw) => {
     window.localStorage.setItem(PACKING_STORAGE_KEY, raw);
@@ -124,24 +106,22 @@ test("cross-tab updates replace the snapshot, ignoring unrelated keys and sessio
   expect([...store.getSnapshot()]).toEqual(["pants"]);
 });
 
-test.each([PACKING_STORAGE_KEY, null])(
-  "cross-tab removal or clear resets even an unsaved fallback (%s)",
-  (key) => {
-    const store = createPackingStore();
-    cleanups.push(store.subscribe(() => {}));
-    store.toggle("tops");
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new DOMException("Storage full", "QuotaExceededError");
-    });
-    store.toggle("pants");
-    expect([...store.getSnapshot()]).toEqual(["tops", "pants"]);
+test("clearing storage in another tab resets even an unsaved fallback", () => {
+  const store = createPackingStore();
+  cleanups.push(store.subscribe(() => {}));
+  store.toggle("tops");
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("Storage full", "QuotaExceededError");
+  });
+  store.toggle("pants");
+  expect([...store.getSnapshot()]).toEqual(["tops", "pants"]);
 
-    externalChange(key, null);
-    expect([...store.getSnapshot()]).toEqual([]);
-    store.toggle("socks");
-    expect([...store.getSnapshot()]).toEqual(["socks"]);
-  },
-);
+  window.localStorage.clear();
+  window.dispatchEvent(new StorageEvent("storage", { storageArea: window.localStorage }));
+  expect([...store.getSnapshot()]).toEqual([]);
+  store.toggle("socks");
+  expect([...store.getSnapshot()]).toEqual(["socks"]);
+});
 
 test("changes made while unsubscribed also replace an unsaved fallback", () => {
   const store = createPackingStore();

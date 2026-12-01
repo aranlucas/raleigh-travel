@@ -1,21 +1,32 @@
 import { expect, test } from "vitest";
 
 import { days } from "@/lib/itinerary";
-import { parseDaily } from "@/lib/weather-service";
+import type { ForecastEntry } from "@/lib/weather-response";
 import { weatherSuggestion } from "@/lib/weather-suggestions";
 
 test("outdoor alternatives retain their links when activity IDs and display labels change", () => {
   const saturday = days.find((day) => day.id === "saturday");
 
-  const forecast = parseDaily({
-    time: ["2026-10-03"],
-    temperature_2m_max: [23],
-    temperature_2m_min: [12],
-  }).get("2026-10-03");
-
-  if (saturday === undefined || forecast === undefined) {
+  if (saturday === undefined) {
     throw new Error("Missing Saturday fixture");
   }
+
+  const forecast: ForecastEntry = {
+    maxC: 23,
+    minC: 12,
+    feelsMaxC: null,
+    feelsMinC: null,
+    precipPct: null,
+    precipMm: null,
+    precipHours: null,
+    code: null,
+    windKph: null,
+    gustKph: null,
+    windDirectionDeg: null,
+    uvMax: null,
+    sunrise: null,
+    sunset: null,
+  };
 
   const editedDay = {
     ...saturday,

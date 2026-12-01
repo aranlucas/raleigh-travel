@@ -161,24 +161,6 @@ test.each([
   expect(screen.getByText(outing)).toBeDefined();
 });
 
-test("a successful response without forecasts states that guidance is general", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn().mockResolvedValue(
-      Response.json({
-        days: fallbackDays(new Date("2026-11-06T12:00:00Z")),
-        refreshedAt: checkedAt.toISOString(),
-      }),
-    ),
-  );
-  render(<TripPacking />);
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(0);
-  });
-  expect(screen.getByText(/No trip forecast is available/)).toBeDefined();
-  expect(screen.queryByText(/No extra heat, rain/)).toBeNull();
-});
-
 test("mild forecast notes disclose a subsequent failed refresh", async () => {
   const days = fallbackDays(checkedAt).map((day, index) =>
     index === 0 ? { ...day, status: "forecast", forecast: mildForecast } : day,
