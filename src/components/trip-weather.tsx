@@ -5,7 +5,13 @@ import { useState } from "react";
 
 import { hasCoolDailyLow, hasHotDailyHigh, hasRainSignal } from "@/lib/forecast-conditions";
 import type { Day } from "@/lib/itinerary";
-import { fallbackDays, formatTripDate, TRIP_TIME_ZONE, type ForecastEntry } from "@/lib/weather";
+import {
+  fallbackDays,
+  formatTripDate,
+  TRIP_TIME_ZONE,
+  type ForecastEntry,
+  type WeatherDay,
+} from "@/lib/weather";
 import { getWeatherCode, isSnowOrStormWeatherCode } from "@/lib/weather-codes";
 
 import { Timeline, type Filter } from "./timeline";
@@ -13,6 +19,15 @@ import { useLiveWeather } from "./use-live-weather";
 import { WeatherSuggestions } from "./weather-suggestions";
 
 type Unit = "F" | "C";
+
+const checkedTimeFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: TRIP_TIME_ZONE,
+  timeZoneName: "short",
+});
 
 function localTime(value: string | null): string {
   const match = value?.match(/T(\d{2}):(\d{2})/u);
@@ -68,20 +83,11 @@ function Metric({ label, value, detail }: MetricProps) {
   );
 }
 
-type TripWeatherProps = Readonly<{
-  day: Day;
-  filter: Filter;
-  onFilterChange: (filter: Filter) => void;
-}>;
+type DailyForecastProps = Readonly<{ f: ForecastEntry; leadDays: number; unit: Unit }>;
 
-export function TripWeather({ day, filter, onFilterChange }: TripWeatherProps) {
-  const { weather, loading, refreshing, error, refresh } = useLiveWeather();
-  const [unit, setUnit] = useState<Unit>("F");
-  const isoDate = day.isoDate;
-  const selected = (weather?.days ?? fallbackDays()).find((entry) => entry.isoDate === isoDate);
-  const f = selected?.status === "forecast" ? selected.forecast : null;
-  const code = getWeatherCode(f?.code);
-  const hints = f === null ? [] : guidance(f);
+function DailyForecast({ f, leadDays, unit }: DailyForecastProps) {
+  const code = getWeatherCode(f.code);
+  const hints = guidance(f);
 
   const temp = (c: number | null) =>
     c === null ? "—" : `${Math.round(unit === "C" ? c : (c * 9) / 5 + 32)}°${unit}`;
@@ -99,6 +105,93 @@ export function TripWeather({ day, filter, onFilterChange }: TripWeatherProps) {
       : unit === "C"
         ? `${mm.toFixed(1)} mm`
         : `${(mm / 25.4).toFixed(2)} in`;
+
+  return (
+    <>
+      <p className="mbs-3 text-sm font-semibold">
+        {code?.emoji ?? ""} {temp(f.maxC)} / {temp(f.minC)} · {code?.label ?? "Conditions n/a"}
+      </p>
+      <p className="mbs-1 text-xs text-muted">
+        {f.precipPct === null
+          ? "Precipitation chance n/a"
+          : `${Math.round(f.precipPct)}% max precipitation chance`}{" "}
+        · Wind {wind(f.windKph)} ·{" "}
+        {leadDays === 0
+          ? "Today"
+          : `${leadDays}-day ${leadDays > 7 ? "early outlook" : "forecast"}`}
+      </p>
+      {hints.length > 0 && (
+        <ul className="mbs-3 flex list-disc flex-col gap-1 ps-4 text-sm text-ink-soft">
+          {hints.map((hint) => (
+            <li key={hint}>{hint}</li>
+          ))}
+        </ul>
+      )}
+      <details className="mbs-3">
+        <summary className="min-h-11 cursor-pointer text-sm font-semibold text-pine">
+          Detailed forecast ▾
+        </summary>
+        <dl className="mbs-4 grid grid-cols-2 gap-2">
+          <Metric
+            label="Feels like"
+            value={`${temp(f.feelsMaxC)} / ${temp(f.feelsMinC)}`}
+            detail="Daily maximum / minimum"
+          />
+          <Metric
+            label="Precipitation"
+            value={`${f.precipPct === null ? "Chance n/a" : `${Math.round(f.precipPct)}%`} · ${precip(f.precipMm)}`}
+            detail={
+              f.precipHours === null ? "Duration n/a" : `${f.precipHours.toFixed(1)} hours modeled`
+            }
+          />
+          <Metric
+            label="Wind max"
+            value={wind(f.windKph)}
+            detail={`Gusts ${wind(f.gustKph)}${f.windDirectionDeg === null ? "" : ` · ${["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(f.windDirectionDeg / 45) % 8]}`}`}
+          />
+          <Metric label="UV max" value={f.uvMax === null ? "—" : f.uvMax.toFixed(1)} />
+          <div className="col-span-2">
+            <Metric
+              label="Local daylight"
+              value={`${localTime(f.sunrise)} – ${localTime(f.sunset)}`}
+              detail="Sunrise to sunset · Eastern time"
+            />
+          </div>
+        </dl>
+
+        <p className="mbs-3 text-xs text-muted">
+          Full-day values for Raleigh. Daylight uses Eastern time. Recheck outdoor plans 24–48 hours
+          ahead.
+        </p>
+      </details>
+    </>
+  );
+}
+
+function forecastAvailability(day: WeatherDay | undefined, loading: boolean): string {
+  if (day?.status === "past") {
+    return "This trip day has passed; live forecasts do not cover past dates.";
+  }
+
+  if (day?.liveForecastOpens) {
+    return `Live forecast opens ${formatTripDate(day.liveForecastOpens)}.`;
+  }
+
+  return loading ? "Checking forecast availability…" : "Live forecast temporarily unavailable.";
+}
+
+type TripWeatherProps = Readonly<{
+  day: Day;
+  filter: Filter;
+  onFilterChange: (filter: Filter) => void;
+}>;
+
+export function TripWeather({ day, filter, onFilterChange }: TripWeatherProps) {
+  const { weather, loading, refreshing, error, refresh } = useLiveWeather();
+  const [unit, setUnit] = useState<Unit>("F");
+  const isoDate = day.isoDate;
+  const selected = (weather?.days ?? fallbackDays()).find((entry) => entry.isoDate === isoDate);
+  const f = selected?.status === "forecast" ? selected.forecast : null;
 
   const weatherPanel = (
     <section className="mbs-5 panel p-4 sm:p-5" aria-labelledby="day-weather-heading">
@@ -136,87 +229,20 @@ export function TripWeather({ day, filter, onFilterChange }: TripWeatherProps) {
         {loading
           ? "Loading the latest forecast…"
           : weather
-            ? `Checked ${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: TRIP_TIME_ZONE, timeZoneName: "short" }).format(new Date(weather.refreshedAt))}`
+            ? `Checked ${checkedTimeFormatter.format(new Date(weather.refreshedAt))}`
             : "General clothing guidance"}
         {error !== null && <p className="mbs-1 text-cardinal">{error}</p>}
       </div>
       {f === null ? (
         <div className="mbs-3 text-sm text-muted">
-          <p>
-            {selected?.status === "past"
-              ? "This trip day has passed; live forecasts do not cover past dates."
-              : selected?.liveForecastOpens !== null && selected?.liveForecastOpens !== undefined
-                ? `Live forecast opens ${formatTripDate(selected.liveForecastOpens)}.`
-                : loading
-                  ? "Checking forecast availability…"
-                  : "Live forecast temporarily unavailable."}
-          </p>
+          <p>{forecastAvailability(selected, loading)}</p>
           <p className="mbs-2">
             Comfortable walking shoes, a light layer, and rain protection are the base plan. This is
             general guidance, not a forecast.
           </p>
         </div>
       ) : (
-        <>
-          <p className="mbs-3 text-sm font-semibold">
-            {code?.emoji ?? ""} {temp(f.maxC)} / {temp(f.minC)} · {code?.label ?? "Conditions n/a"}
-          </p>
-          <p className="mbs-1 text-xs text-muted">
-            {f.precipPct === null
-              ? "Precipitation chance n/a"
-              : `${Math.round(f.precipPct)}% max precipitation chance`}{" "}
-            · Wind {wind(f.windKph)} ·{" "}
-            {selected?.leadDays === 0
-              ? "Today"
-              : `${selected?.leadDays ?? 0}-day ${(selected?.leadDays ?? 0) > 7 ? "early outlook" : "forecast"}`}
-          </p>
-          {hints.length > 0 && (
-            <ul className="mbs-3 flex list-disc flex-col gap-1 ps-4 text-sm text-ink-soft">
-              {hints.map((hint) => (
-                <li key={hint}>{hint}</li>
-              ))}
-            </ul>
-          )}
-          <details key={isoDate} className="mbs-3">
-            <summary className="min-h-11 cursor-pointer text-sm font-semibold text-pine">
-              Detailed forecast ▾
-            </summary>
-            <dl className="mbs-4 grid grid-cols-2 gap-2">
-              <Metric
-                label="Feels like"
-                value={`${temp(f.feelsMaxC)} / ${temp(f.feelsMinC)}`}
-                detail="Daily maximum / minimum"
-              />
-              <Metric
-                label="Precipitation"
-                value={`${f.precipPct === null ? "Chance n/a" : `${Math.round(f.precipPct)}%`} · ${precip(f.precipMm)}`}
-                detail={
-                  f.precipHours === null
-                    ? "Duration n/a"
-                    : `${f.precipHours.toFixed(1)} hours modeled`
-                }
-              />
-              <Metric
-                label="Wind max"
-                value={wind(f.windKph)}
-                detail={`Gusts ${wind(f.gustKph)}${f.windDirectionDeg === null ? "" : ` · ${["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(f.windDirectionDeg / 45) % 8]}`}`}
-              />
-              <Metric label="UV max" value={f.uvMax === null ? "—" : f.uvMax.toFixed(1)} />
-              <div className="col-span-2">
-                <Metric
-                  label="Local daylight"
-                  value={`${localTime(f.sunrise)} – ${localTime(f.sunset)}`}
-                  detail="Sunrise to sunset · Eastern time"
-                />
-              </div>
-            </dl>
-
-            <p className="mbs-3 text-xs text-muted">
-              Full-day values for Raleigh. Daylight uses Eastern time. Recheck outdoor plans 24–48
-              hours ahead.
-            </p>
-          </details>
-        </>
+        <DailyForecast key={isoDate} f={f} leadDays={selected?.leadDays ?? 0} unit={unit} />
       )}
       <WeatherSuggestions day={day} forecast={f} />
       <div className="mbs-3 flex flex-wrap items-center justify-between gap-2 border-bs border-line pbs-3 text-xs text-muted">
