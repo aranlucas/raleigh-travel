@@ -24,11 +24,11 @@ export function SiteHeader({ current }: SiteHeaderProps) {
       <div className="page-shell flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
         <Wordmark />
         <nav
-          className="order-last -mx-5 flex bleed-inline scrollbar-none items-center gap-1 overflow-x-auto px-4 lg:order-0 lg:mx-0 lg:w-auto lg:overflow-visible lg:px-0"
+          className="order-last flex w-full flex-wrap items-center gap-1 lg:order-0 lg:w-auto"
           aria-label="Main navigation"
         >
-          <div className="flex shrink-0 items-center gap-1">
-            <span className="me-1 eyebrow text-2xs text-muted" aria-hidden="true">
+          <div className="contents">
+            <span className="me-1 eyebrow text-2xs text-muted max-lg:hidden" aria-hidden="true">
               Trip
             </span>
             {items.map((item) => (
@@ -42,7 +42,10 @@ export function SiteHeader({ current }: SiteHeaderProps) {
               </Link>
             ))}
           </div>
-          <a className="ms-4 link shrink-0" href="https://oral-boards.vercel.app/study">
+          <a
+            className="link shrink-0 px-3.5 lg:ms-4 lg:px-0"
+            href="https://oral-boards.vercel.app/study"
+          >
             Oral Boards ↗
           </a>
         </nav>
