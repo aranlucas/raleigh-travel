@@ -19,6 +19,7 @@ test("packing survives reload, navigation and unchecking", async ({ app, screen,
   });
   await app.open("/packing");
   await expect(screen.getByText(/No trip forecast is available/)).toBeVisible();
+  await expect(screen.getByText(/No extra heat, rain/)).toHaveCount(0);
   const tops = screen.getByRole("checkbox", "5 lightweight tops");
   const pants = screen.getByRole("checkbox", "2 lightweight pants");
   await expect(tops).not.toBeChecked();

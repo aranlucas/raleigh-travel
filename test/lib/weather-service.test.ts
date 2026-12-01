@@ -34,15 +34,27 @@ test.each(["2026-09-01T12:00:00Z", "2026-10-07T12:00:00Z"])(
   },
 );
 
-test("a valid first response returns forecasts without scheduling a retry", async () => {
-  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json(validDaily));
+test("a partial forecast keeps usable days and does not schedule a retry", async () => {
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+    Response.json({
+      daily: {
+        time: ["2026-10-02", "2026-10-03", null, "2026-10-05"],
+        temperature_2m_max: [23, "24", 25, 26],
+        temperature_2m_min: [12, 13, 14, 15],
+        precipitation_sum: ["bad", 2, 3, 4],
+      },
+    }),
+  );
+
   vi.stubGlobal("fetch", fetcher);
 
   const days = await resolveWeather(now);
 
   expect(days[0]?.status).toBe("forecast");
   expect(days[0]?.forecast?.maxC).toBe(23);
+  expect(days[0]?.forecast?.precipMm).toBeNull();
   expect(days[1]?.status).toBe("unavailable");
+  expect(days[3]?.forecast?.maxC).toBe(26);
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(vi.getTimerCount()).toBe(0);
 });
@@ -72,10 +84,10 @@ test("a failed request waits 250 ms and retries sequentially once", async () => 
 });
 
 test.each([
-  Response.json({ error: "Unavailable" }, { status: 503 }),
-  Response.json({ wrong: "shape" }),
-  Response.json({ daily: { time: [] } }),
-])("HTTP, invalid-payload, and empty-forecast errors each allow one retry", async (response) => {
+  ["HTTP 503", Response.json({ error: "Unavailable" }, { status: 503 })],
+  ["an invalid daily payload", Response.json({ daily: { time: "2026-10-02" } })],
+  ["an empty forecast", Response.json({ daily: { time: [] } })],
+])("retries once after %s", async (_failure, response) => {
   const fetcher = vi
     .fn<typeof fetch>()
     .mockResolvedValueOnce(response)

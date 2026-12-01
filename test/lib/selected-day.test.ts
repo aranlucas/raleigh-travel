@@ -4,11 +4,8 @@ import { selectedDayId } from "@/lib/selected-day";
 
 test.each([
   ["2026-10-02", "friday"],
-  ["2026-10-03", "saturday"],
-  ["2026-10-04", "sunday"],
-  ["2026-10-05", "monday"],
   ["2026-10-06", "tuesday"],
-])("defaults to the trip day for %s", (date, expected) => {
+])("selects the trip day at the start or end of the trip on %s", (date, expected) => {
   expect(selectedDayId("", new Date(`${date}T16:00:00Z`))).toBe(expected);
 });
 

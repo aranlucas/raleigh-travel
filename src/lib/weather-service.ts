@@ -96,11 +96,7 @@ function buildDaily(daily: Daily | null | undefined): Map<string, ForecastEntry>
   return byDate;
 }
 
-const parsedDaily = dailyPayload.transform(buildDaily);
-
-export const parseDaily = parsedDaily.parse.bind(parsedDaily);
-
-const forecastPayload = z.object({ daily: parsedDaily });
+const forecastPayload = z.object({ daily: dailyPayload.transform(buildDaily) });
 
 export async function resolveWeather(now = new Date()): Promise<WeatherDay[]> {
   const days = fallbackDays(now);
