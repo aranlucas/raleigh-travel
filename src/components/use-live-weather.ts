@@ -30,9 +30,13 @@ export function useLiveWeather() {
         signal: AbortSignal.timeout(12000),
       });
 
+      if (!response.ok) {
+        throw new Error(`Weather request failed with status ${response.status}`);
+      }
+
       const parsed = weatherResponse.safeParse(await response.json());
 
-      if (!response.ok || !parsed.success) {
+      if (!parsed.success) {
         throw new Error("Invalid weather response");
       }
 

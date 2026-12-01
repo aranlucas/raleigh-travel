@@ -14,13 +14,15 @@ export const FORECAST_WINDOW_DAYS = 16;
 
 export const FORECAST_LOCATION = { name: "Raleigh", latitude: 35.7796, longitude: -78.6382 };
 
+const localDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: TRIP_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
 export function localToday(now = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TRIP_TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
+  const parts = localDateFormatter.formatToParts(now);
 
   const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
 
@@ -50,11 +52,13 @@ export function fallbackDays(now = new Date()): WeatherDay[] {
   });
 }
 
+const tripDateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  weekday: "short",
+  timeZone: "UTC",
+});
+
 export function formatTripDate(isoDate: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    weekday: "short",
-    timeZone: "UTC",
-  }).format(new Date(`${isoDate}T00:00:00Z`));
+  return tripDateFormatter.format(new Date(`${isoDate}T00:00:00Z`));
 }
