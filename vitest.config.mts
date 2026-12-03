@@ -7,8 +7,9 @@ export default defineConfig({
   test: {
     include: ["test/**/*.test.{ts,tsx}"],
     environment: "jsdom",
-    maxWorkers: 1,
-    fileParallelism: false,
+    pool: "threads",
+    maxWorkers: 2,
+    sequence: { shuffle: true },
     restoreMocks: true,
   },
 });
