@@ -41,11 +41,16 @@ jobs:
           - name: Test
             run: pnpm test:run
 
+          - name: Install headless Chromium
+            run: |
+              # Resolve the Playwright pinned by e2e-web, whose CLI does not expose --only-shell.
+              playwright_package=$(node -p 'require("node:module").createRequire(require.resolve("@e2e-dev/web")).resolve("playwright-core/package.json")')
+              node "$(dirname "$playwright_package")/cli.js" install chromium --with-deps --only-shell
+            env:
+              PLAYWRIGHT_SKIP_BROWSER_GC: "1"
+
       - name: Build
         run: pnpm build
-
-      - name: Install Chromium
-        run: pnpm exec e2e-web install chromium --with-deps
 
       - name: Browser journeys (no model credentials)
         run: pnpm test:e2e
