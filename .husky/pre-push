@@ -1,0 +1,1 @@
+E2E_TELEMETRY_DISABLED=1 pnpm ci:app
