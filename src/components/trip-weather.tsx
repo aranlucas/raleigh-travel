@@ -8,6 +8,7 @@ import type { Day } from "@/lib/itinerary";
 import {
   fallbackDays,
   formatTripDate,
+  localToday,
   TRIP_TIME_ZONE,
   type ForecastEntry,
   type WeatherDay,
@@ -173,7 +174,7 @@ function forecastAvailability(day: WeatherDay | undefined, loading: boolean): st
     return "This trip day has passed; live forecasts do not cover past dates.";
   }
 
-  if (day?.liveForecastOpens) {
+  if (day?.liveForecastOpens && day.liveForecastOpens > localToday()) {
     return `Live forecast opens ${formatTripDate(day.liveForecastOpens)}.`;
   }
 
