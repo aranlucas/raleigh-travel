@@ -137,7 +137,14 @@ test("a timeout across Raleigh midnight retires Friday's forecast", async () => 
   expect(screen.getByText(/68°F/)).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Check for update" }));
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(12000);
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+  expect(screen.queryByText(/68°F/)).toBeNull();
+  expect(screen.getByText(/This trip day has passed/)).toBeDefined();
+  expect(fetch).toHaveBeenCalledTimes(2);
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(11000);
   });
   expect(screen.getByText(/Latest weather is temporarily unavailable/)).toBeDefined();
   expect(screen.queryByText(/68°F/)).toBeNull();

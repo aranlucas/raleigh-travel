@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { fallbackDays, WEATHER_REFRESH_MS, type WeatherResponse } from "@/lib/weather";
+import { fallbackDays, localToday, WEATHER_REFRESH_MS, type WeatherResponse } from "@/lib/weather";
 import { weatherResponse } from "@/lib/weather-response";
 
 const weatherError =
@@ -30,6 +30,7 @@ export function useLiveWeather() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [, setLocalDate] = useState(() => localToday());
   const inFlight = useRef(false);
   const lastSuccess = useRef(0);
   const latestRefreshedAt = useRef(-Infinity);
@@ -84,15 +85,33 @@ export function useLiveWeather() {
       });
     };
 
-    const initial = window.setTimeout(onRefresh, 0);
-    const interval = window.setInterval(onRefresh, WEATHER_REFRESH_MS);
+    const tick = () => {
+      const now = Date.now();
+      const today = localToday(new Date(now));
+      const next = new Date(now + WEATHER_REFRESH_MS);
+
+      // Raleigh midnight is on a UTC hour boundary in both EST and EDT.
+      if (localToday(next) !== today) {
+        next.setUTCMinutes(0, 0, 0);
+      }
+
+      timer = window.setTimeout(tick, next.getTime() - now);
+      // Retire past days even when an in-flight request absorbs this refresh.
+      setLocalDate(today);
+      onRefresh();
+    };
+
+    let timer = window.setTimeout(tick, 0);
 
     const onVisible = () => {
       if (
         document.visibilityState === "visible" &&
-        Date.now() - lastSuccess.current >= WEATHER_REFRESH_MS
+        (Date.now() - lastSuccess.current >= WEATHER_REFRESH_MS ||
+          localToday(new Date(lastSuccess.current)) !== localToday())
       ) {
-        onRefresh();
+        // Replace the timer that may have been suspended across midnight.
+        window.clearTimeout(timer);
+        tick();
       }
     };
 
@@ -100,8 +119,7 @@ export function useLiveWeather() {
     window.addEventListener("online", onRefresh);
 
     return () => {
-      window.clearTimeout(initial);
-      window.clearInterval(interval);
+      window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onRefresh);
     };
