@@ -151,3 +151,72 @@ test("an invalid refresh retains the last valid forecast and reports the failure
   expect(result.current.error).toContain("temporarily unavailable");
   expect(result.current.refreshing).toBe(false);
 });
+
+function currentWeatherResponse() {
+  return Promise.resolve(
+    Response.json({ days: fallbackDays(), refreshedAt: new Date().toISOString() }),
+  );
+}
+
+test.each(["2026-10-03T04:00:00Z", "2026-12-03T05:00:00Z"])(
+  "an idle page refreshes at Raleigh midnight (%s) and resumes its half-hour cadence",
+  async (midnight) => {
+    vi.setSystemTime(Date.parse(midnight) - 1000);
+
+    const fetcher = vi.fn<typeof fetch>(currentWeatherResponse);
+
+    vi.stubGlobal("fetch", fetcher);
+    const { result } = renderHook(useLiveWeather);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(999);
+    });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(result.current.weather?.refreshedAt).toBe(new Date(midnight).toISOString());
+    expect(fetcher).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(WEATHER_REFRESH_MS - 1);
+    });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(fetcher).toHaveBeenCalledTimes(3);
+  },
+);
+
+test("resuming after Raleigh midnight refreshes once even when the last check was two minutes ago", async () => {
+  vi.setSystemTime(new Date("2026-10-03T03:59:00Z"));
+  const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+  const fetcher = vi.fn<typeof fetch>(currentWeatherResponse);
+
+  vi.stubGlobal("fetch", fetcher);
+  const { result } = renderHook(useLiveWeather);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect(result.current.weather?.days[0].leadDays).toBe(0);
+
+  visibility.mockReturnValue("hidden");
+  document.dispatchEvent(new Event("visibilitychange"));
+  // A suspended tab's clock advances without running its midnight timer.
+  vi.setSystemTime(new Date("2026-10-03T04:01:00Z"));
+  visibility.mockReturnValue("visible");
+  await act(async () => {
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  expect(result.current.weather?.days[0].status).toBe("past");
+  expect(result.current.weather?.days[1].leadDays).toBe(0);
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(60_000);
+  });
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
