@@ -2,11 +2,28 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { WEATHER_REFRESH_MS, type WeatherResponse } from "@/lib/weather";
+import { fallbackDays, WEATHER_REFRESH_MS, type WeatherResponse } from "@/lib/weather";
 import { weatherResponse } from "@/lib/weather-response";
 
 const weatherError =
   "Latest weather is temporarily unavailable. Showing the last forecast or general packing guidance.";
+
+// A retained forecast can span Raleigh midnight even when the next refresh fails.
+function weatherForToday(weather: WeatherResponse | null): WeatherResponse | null {
+  if (!weather) {
+    return weather;
+  }
+
+  const days = fallbackDays().map((day, index) => {
+    const saved = weather.days[index];
+
+    return day.status === "unavailable" && saved.status === "forecast"
+      ? { ...saved, leadDays: day.leadDays }
+      : day;
+  });
+
+  return { ...weather, days };
+}
 
 export function useLiveWeather() {
   const [weather, setWeather] = useState<WeatherResponse | null>(null);
@@ -15,6 +32,7 @@ export function useLiveWeather() {
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
   const lastSuccess = useRef(0);
+  const latestRefreshedAt = useRef(-Infinity);
 
   const refresh = useCallback(async () => {
     if (inFlight.current) {
@@ -40,6 +58,13 @@ export function useLiveWeather() {
         throw new Error("Invalid weather response");
       }
 
+      const refreshedAt = Date.parse(parsed.data.refreshedAt);
+
+      if (refreshedAt < latestRefreshedAt.current) {
+        throw new Error("Older weather response");
+      }
+
+      latestRefreshedAt.current = refreshedAt;
       setWeather(parsed.data);
       setError(null);
       lastSuccess.current = Date.now();
@@ -82,5 +107,5 @@ export function useLiveWeather() {
     };
   }, [refresh]);
 
-  return { weather, loading, refreshing, error, refresh };
+  return { weather: weatherForToday(weather), loading, refreshing, error, refresh };
 }

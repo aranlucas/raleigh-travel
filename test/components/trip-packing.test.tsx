@@ -12,6 +12,7 @@ import { TripWeather } from "@/components/trip-weather";
 
 beforeEach(() => {
   vi.useFakeTimers();
+  vi.setSystemTime(checkedAt);
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("No network in packing test")));
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   window.localStorage.clear();
