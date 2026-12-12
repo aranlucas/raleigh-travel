@@ -413,6 +413,10 @@
   content: "";
 }
 
+@utility map-tile-filter {
+  filter: grayscale(1) sepia(0.25) hue-rotate(95deg) saturate(0.6) brightness(1.04) contrast(0.9);
+}
+
 @utility map-error-message {
   content: "The map could not load. Every place is listed below with directions.";
 }

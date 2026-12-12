@@ -78,7 +78,7 @@ export function DayOfTimeline({ day }: DayOfTimelineProps) {
             style={{ left: position(milestone.at, from, to) }}
           >
             <span
-              className={`type-data text-xs font-medium whitespace-nowrap text-ink ${index % 2 === 0 ? "" : "pr-1"}`}
+              className={`type-data text-xs font-medium whitespace-nowrap text-ink ${index % 2 === 0 ? "" : "pe-1"}`}
             >
               {milestone.time.replace(/\s?[AP]M/u, "")}
             </span>

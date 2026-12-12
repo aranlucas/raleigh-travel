@@ -179,7 +179,7 @@ export function RaleighMap() {
     <figure className="relative">
       <section
         ref={containerRef}
-        className={`group/map relative z-0 aspect-4/3 w-full overflow-hidden rounded-xl border border-line bg-sunk shadow-card data-[failed=true]:after:absolute data-[failed=true]:after:inset-0 data-[failed=true]:after:grid data-[failed=true]:after:place-items-center data-[failed=true]:after:p-6 data-[failed=true]:after:text-center data-[failed=true]:after:text-sm data-[failed=true]:after:text-muted data-[failed=true]:after:map-error-message ${tiles.carto ? "" : "[&_.leaflet-tile-pane]:[filter:grayscale(1)_sepia(0.25)_hue-rotate(95deg)_saturate(0.6)_brightness(1.04)_contrast(0.9)]"} [&_.leaflet-popup-content-wrapper]:rounded-lg [&_.leaflet-popup-content-wrapper]:shadow-lift`}
+        className={`group/map relative z-0 aspect-4/3 w-full overflow-hidden rounded-xl border border-line bg-sunk shadow-card data-[failed=true]:after:absolute data-[failed=true]:after:inset-0 data-[failed=true]:after:grid data-[failed=true]:after:place-items-center data-[failed=true]:after:p-6 data-[failed=true]:after:text-center data-[failed=true]:after:text-sm data-[failed=true]:after:text-muted data-[failed=true]:after:map-error-message ${tiles.carto ? "" : "[&_.leaflet-tile-pane]:map-tile-filter"} [&_.leaflet-popup-content-wrapper]:rounded-lg [&_.leaflet-popup-content-wrapper]:shadow-lift`}
         aria-label="Map of places in this guide around Raleigh"
       />
       <figcaption className="mbs-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
