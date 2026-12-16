@@ -30,8 +30,6 @@ pnpm ci:app
 
 `pnpm check` runs formatting, lint, types, and offline unit tests. `pnpm ci:app` adds the production build and browser journeys. To install Chromium and system libraries on a fresh Linux machine, run `pnpm exec e2e-web install chromium --with-deps`. On macOS, use `pnpm exec e2e-web install chromium`. The journeys start the production app on port 3000.
 
-The historical packing proof also runs in CI. To reproduce it locally, run the `regression-baseline` test step from [the CI workflow](.github/workflows/ci.yml) in a disposable full-history checkout. That step replaces two files with historical versions before checking their expected test results.
-
 `pnpm install` installs the Git hooks. Pre-commit fixes staged files using the existing lint and format commands. Pre-push runs `pnpm ci:app`.
 
 Use `pnpm test:run` for a single unit test run or `pnpm test` to watch for changes.
