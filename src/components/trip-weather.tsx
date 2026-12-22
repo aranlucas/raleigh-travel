@@ -218,7 +218,9 @@ export function TripWeather({ day, filter, onFilterChange }: TripWeatherProps) {
           </div>
           <button
             type="button"
-            onClick={() => void refresh()}
+            onClick={() => {
+              refresh().catch(() => {});
+            }}
             disabled={refreshing}
             className="min-h-11 rounded-full bg-surface px-3 text-sm text-ink disabled:opacity-60"
           >
