@@ -9,7 +9,7 @@ import { packingStore } from "@/lib/packing-store";
 import { useLiveWeather } from "./use-live-weather";
 
 export function TripPacking() {
-  const { weather, loading, error: forecastError } = useLiveWeather();
+  const { archived, weather, loading, error: forecastError } = useLiveWeather();
 
   const packed = useSyncExternalStore(
     packingStore.subscribe,
@@ -99,7 +99,7 @@ export function TripPacking() {
           </ul>
         ) : (
           <p className="mbs-2 text-sm text-muted">
-            {weather === null
+            {weather === null && !archived
               ? loading
                 ? "Live weather is loading."
                 : "Live weather is unavailable."

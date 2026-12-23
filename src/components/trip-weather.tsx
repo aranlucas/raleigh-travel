@@ -188,7 +188,7 @@ type TripWeatherProps = Readonly<{
 }>;
 
 export function TripWeather({ day, filter, onFilterChange }: TripWeatherProps) {
-  const { weather, loading, refreshing, error, refresh } = useLiveWeather();
+  const { archived, weather, loading, refreshing, error, refresh } = useLiveWeather();
   const [unit, setUnit] = useState<Unit>("F");
   const isoDate = day.isoDate;
   const selected = (weather?.days ?? fallbackDays()).find((entry) => entry.isoDate === isoDate);
@@ -200,7 +200,7 @@ export function TripWeather({ day, filter, onFilterChange }: TripWeatherProps) {
         <h3 id="day-weather-heading" className="type-subhead">
           Weather & what to wear
         </h3>
-        <div className="flex flex-wrap gap-1">
+        <div className={archived ? "hidden" : "flex flex-wrap gap-1"}>
           <div className="flex gap-1" aria-label="Weather units">
             {(["F", "C"] as const).map((value) => (
               <button
