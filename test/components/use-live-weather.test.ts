@@ -158,7 +158,7 @@ function currentWeatherResponse() {
   );
 }
 
-test.each(["2026-10-03T04:00:00Z", "2026-12-03T05:00:00Z"])(
+test.each(["2026-10-03T04:00:00Z", "2025-12-03T05:00:00Z"])(
   "an idle page refreshes at Raleigh midnight (%s) and resumes its half-hour cadence",
   async (midnight) => {
     vi.setSystemTime(Date.parse(midnight) - 1000);
@@ -219,4 +219,37 @@ test("resuming after Raleigh midnight refreshes once even when the last check wa
     await vi.advanceTimersByTimeAsync(60_000);
   });
   expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+test("an archived trip needs no weather requests on mount, polling or reconnect", async () => {
+  vi.setSystemTime(new Date("2026-10-07T04:00:00Z"));
+  const fetcher = vi.fn<typeof fetch>(currentWeatherResponse);
+  vi.stubGlobal("fetch", fetcher);
+  const { result } = renderHook(useLiveWeather);
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    window.dispatchEvent(new Event("online"));
+  });
+
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(result.current.loading).toBe(false);
+  expect(result.current.error).toBeNull();
+});
+
+test("polling ends at Raleigh midnight after the final trip day", async () => {
+  vi.setSystemTime(new Date("2026-10-07T03:59:59Z"));
+  const fetcher = vi.fn<typeof fetch>(currentWeatherResponse);
+  vi.stubGlobal("fetch", fetcher);
+  const { result } = renderHook(useLiveWeather);
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect(result.current.weather?.days.at(-1)?.leadDays).toBe(0);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000 + WEATHER_REFRESH_MS);
+  });
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(result.current.weather).toBeNull();
 });

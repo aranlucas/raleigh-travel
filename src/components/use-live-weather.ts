@@ -2,8 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { fallbackDays, localToday, WEATHER_REFRESH_MS, type WeatherResponse } from "@/lib/weather";
+import {
+  fallbackDays,
+  localToday,
+  TRIP_DATES,
+  WEATHER_REFRESH_MS,
+  type WeatherResponse,
+} from "@/lib/weather";
 import { weatherResponse } from "@/lib/weather-response";
+
+function tripEnded(today: string) {
+  return TRIP_DATES.every((date) => date < today);
+}
 
 const weatherError =
   "Latest weather is temporarily unavailable. Showing the last forecast or general packing guidance.";
@@ -30,13 +40,14 @@ export function useLiveWeather() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [, setLocalDate] = useState(() => localToday());
+  const [localDate, setLocalDate] = useState<string | null>(null);
+  const archived = localDate !== null && tripEnded(localDate);
   const inFlight = useRef(false);
   const lastSuccess = useRef(0);
   const latestRefreshedAt = useRef(-Infinity);
 
   const refresh = useCallback(async () => {
-    if (inFlight.current) {
+    if (inFlight.current || tripEnded(localToday())) {
       return;
     }
 
@@ -79,6 +90,10 @@ export function useLiveWeather() {
   }, []);
 
   useEffect(() => {
+    if (archived) {
+      return;
+    }
+
     const onRefresh = () => {
       refresh().catch(() => {
         setError(weatherError);
@@ -88,6 +103,13 @@ export function useLiveWeather() {
     const tick = () => {
       const now = Date.now();
       const today = localToday(new Date(now));
+      // Retire past days even when an in-flight request absorbs this refresh.
+      setLocalDate(today);
+
+      if (tripEnded(today)) {
+        return;
+      }
+
       const next = new Date(now + WEATHER_REFRESH_MS);
 
       // Raleigh midnight is on a UTC hour boundary in both EST and EDT.
@@ -96,8 +118,6 @@ export function useLiveWeather() {
       }
 
       timer = window.setTimeout(tick, next.getTime() - now);
-      // Retire past days even when an in-flight request absorbs this refresh.
-      setLocalDate(today);
       onRefresh();
     };
 
@@ -123,7 +143,11 @@ export function useLiveWeather() {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onRefresh);
     };
-  }, [refresh]);
+  }, [archived, refresh]);
 
-  return { weather: weatherForToday(weather), loading, refreshing, error, refresh };
+  if (archived) {
+    return { archived, weather: null, loading: false, refreshing: false, error: null, refresh };
+  }
+
+  return { archived, weather: weatherForToday(weather), loading, refreshing, error, refresh };
 }
