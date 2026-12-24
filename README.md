@@ -17,7 +17,7 @@ pnpm dev
 
 Open the URL printed by [Portless](https://github.com/vercel-labs/portless), normally `https://raleigh-travel.localhost`. Its first run may ask for `sudo` to bind port 443 and trust a local certificate.
 
-No environment variables are required. Optional `NEXT_PUBLIC_CARTO_KEY` switches the map from OpenStreetMap to CARTO Voyager tiles. Weather needs the server's `/api/weather` route, so a static export cannot serve it.
+`pnpm dev` checks [`.env.schema`](.env.schema) with [Varlock](https://varlock.dev) and gets the CARTO key from Infisical, using a login in the maintainer's macOS Keychain. Without that login, run `NO_INFISICAL=true pnpm dev`; no environment variables are required. Optional `NEXT_PUBLIC_CARTO_KEY` switches the map from OpenStreetMap to CARTO Voyager tiles. Weather needs the server's `/api/weather` route, so a static export cannot serve it.
 
 ## Check
 
