@@ -5,3 +5,5 @@ minimumReleaseAgeExclude:
 permissions:
   e2e:
     skills: false
+  varlock:
+    skills: false
