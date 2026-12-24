@@ -1,12 +1,10 @@
 # Raleigh, together
 
-An itinerary for a pediatric dental oral boards trip to Raleigh, October 2–6, 2026, with study breaks, maps, exam logistics, and a printable recap. The trip has passed; see the [roadmap](ROADMAP.md) for archive and reuse priorities.
+An itinerary for a pediatric dental oral boards trip to Raleigh, October 2–6, 2026, with study breaks, maps, exam logistics, and a printable recap. The trip has passed.
 
 ![Watercolor illustration of Raleigh](public/raleigh-watercolor.png)
 
-_The watercolor is an illustrative trip asset, not a documentary photograph or live map._
-
-Study content lives in [Oral Boards](https://oral-boards.vercel.app/study); legacy `/study` URLs permanently redirect there.
+_The watercolor was made with an image generation tool. It is not a documentary photograph or live map._
 
 ## Run locally
 
@@ -17,27 +15,22 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the URL printed by [Portless](https://github.com/vercel-labs/portless): `https://raleigh-travel.localhost` in the main checkout, with a branch subdomain in linked worktrees. Its first run may ask for `sudo` to bind port 443 and trust a local certificate.
+Open the URL printed by [Portless](https://github.com/vercel-labs/portless), normally `https://raleigh-travel.localhost`. Its first run may ask for `sudo` to bind port 443 and trust a local certificate.
 
-`pnpm dev` checks [`.env.schema`](.env.schema) with [Varlock](https://varlock.dev) and gets the CARTO key from Infisical, using a login in the maintainer's macOS Keychain. Without that login, run `NO_INFISICAL=true pnpm dev`; no environment variables are required. The map uses OpenStreetMap tiles by default; optional `NEXT_PUBLIC_CARTO_KEY` selects CARTO Voyager tiles. Weather uses the server's `/api/weather` route and Open-Meteo, so a static export alone cannot serve it. Past trip dates have no live forecast.
+`pnpm dev` checks [`.env.schema`](.env.schema) with [Varlock](https://varlock.dev) and gets the CARTO key from Infisical, using a login in the maintainer's macOS Keychain. Without that login, run `NO_INFISICAL=true pnpm dev`; no environment variables are required. Optional `NEXT_PUBLIC_CARTO_KEY` switches the map from OpenStreetMap to CARTO Voyager tiles. Weather needs the server's `/api/weather` route, so a static export cannot serve it.
 
-## Checks and build
+## Check
 
 ```bash
+pnpm exec e2e-web install chromium  # once; add --with-deps on Linux
 pnpm check
-pnpm ci:app
+pnpm ci:app  # production build and browser journeys, on port 3000
 ```
-
-`pnpm check` runs formatting, lint, types, and offline unit tests. `pnpm ci:app` adds the production build and browser journeys. To install Chromium and system libraries on a fresh Linux machine, run `pnpm exec e2e-web install chromium --with-deps`. On macOS, use `pnpm exec e2e-web install chromium`. The journeys start the production app on port 3000.
-
-`pnpm install` installs the Git hooks. Pre-commit fixes staged files using the existing lint and format commands. Pre-push runs `pnpm ci:app`.
-
-Use `pnpm test:run` for a single unit test run or `pnpm test` to watch for changes.
 
 ## Editorial limits
 
-The initial source review was September 23, 2026; some itinerary entries record later checks. Outings, meals, transfers, and study blocks are suggestions, not bookings. Reconfirm date-specific information before reusing the plan; the latest ABPD candidate communication takes precedence over the itinerary.
+Outings, meals, transfers, and study blocks are suggestions, not bookings. Reconfirm date-specific information before reusing the plan; the latest ABPD candidate communication takes precedence over the itinerary.
 
 Keep personal names, reservation and ticket identifiers, payment details, and private mailbox links out of public copies. Search-engine indexing is disabled; the site has no authentication.
 
-The watercolor asset in `public/raleigh-watercolor.png` was created with the built-in image generation tool. Official ABPD, AAPD, and Vimeo material is linked rather than redistributed.
+Official ABPD, AAPD, and Vimeo material is linked rather than redistributed.

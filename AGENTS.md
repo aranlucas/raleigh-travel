@@ -8,30 +8,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-## Scripts: native first
+## Verification
 
-Before adding a script file (`scripts/`, `bin/`, `tools/`, root `*.sh|*.py|*.mjs`) or a package script that runs one, take the first rung that works:
+Run `pnpm check`, then `pnpm ci:app` for the production build and browser journeys. Install Chromium once with `pnpm exec e2e-web install chromium` (add `--with-deps` on Linux).
 
-1. A flag or subcommand of a tool the repo already uses (`<tool> --help`).
-2. Declarative config for that tool (`next.config.ts`, `vitest.config.mts`, `oxfmt.config.ts`, `pnpm-workspace.yaml`).
-3. A maintained plugin for that tool.
-4. A one-line package.json script that calls a native command.
-5. A test in the existing runner (Vitest), for anything that asserts.
-6. A custom script, only for behavior specific to this repo. Its first comment names the native rung it couldn't use and why. It has a test in the existing runner, and the PR that adds it quotes that comment.
+## Privacy
 
-## Code: libraries first
+Keep personal names, reservation and ticket identifiers, payment details, and private mailbox links out of public copies; the site has no authentication.
 
-Before hand-writing general-purpose code, use a well-maintained library: actively released, widely adopted, typed, and a fit for this stack. Reach for one already in the dependencies first. Write custom code for domain logic and for the glue no library covers. A PR that adds a dependency says why it was picked; a PR that hand-writes something a library covers names the library and why it didn't fit.
+## Conventions
 
-- Interactive itinerary maps → `leaflet` with the existing `@types/leaflet` types.
-- Weather responses and saved packing state → `zod`.
-- Trip timezone and weather timestamps → JavaScript standard-library `Intl.DateTimeFormat`.
-
-## Tests: protect behavior
-
-- Before adding a test, name the specific behavior it protects, a credible mistake it catches, and an independently justified expected result.
-- Prefer small, fast, reliable tests with failures that identify the broken behavior. Use integration or E2E tests for interactions isolated tests cannot establish.
-- Do not reproduce implementation logic in assertions or mocks.
-- Protect observable contracts and let implementation details evolve.
-- Remove temporary development scaffolding once it has served its purpose. Keep checks worth maintaining.
+- **Scripts:** before adding a script file, or a package script that runs one, try in order: an existing tool's flag, its declarative config, a maintained plugin, a one-line package.json command, a Vitest test. A custom script is only for repo-specific behavior: its first comment names the native option it couldn't use and why, it has a test, and the PR quotes that comment.
+- **Libraries:** prefer a maintained, typed library over hand-written general-purpose code, starting with existing dependencies. A PR that adds one says why it was picked; a PR that hand-writes what a library covers names the library and why it didn't fit. Use `leaflet` for maps, `zod` for weather responses and saved packing state, and `Intl.DateTimeFormat` for trip timezones.
+- **Tests:** before adding one, name the behavior, a credible mistake it catches, and an independently justified expected result. Assert on observable contracts, and do not mirror implementation logic in assertions or mocks. Use integration/E2E tests only for interactions isolated tests cannot establish. Remove temporary scaffolding.
 - Never delete or weaken a failing test just to make the suite pass.
