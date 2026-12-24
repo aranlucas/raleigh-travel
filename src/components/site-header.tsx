@@ -2,6 +2,7 @@
 
 import { Printer } from "lucide-react";
 import Link from "next/link";
+import { useEffect } from "react";
 
 import { Wordmark } from "./ui";
 
@@ -16,9 +17,40 @@ const items: readonly NavItem[] = [
   { id: "packing", href: "/packing", label: "Packing" },
 ];
 
+/** Fetch Leaflet once the page has settled, so opening the guide does not wait on it for the map. */
+function useMapPreload(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+
+    let timer: number | undefined;
+
+    const preload = () => {
+      timer = window.setTimeout(() => {
+        // The map imports Leaflet itself and reports a failure there.
+        import("leaflet").catch(() => {});
+      }, 200);
+    };
+
+    if (document.readyState === "complete") {
+      preload();
+    } else {
+      window.addEventListener("load", preload, { once: true });
+    }
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("load", preload);
+    };
+  }, [enabled]);
+}
+
 type SiteHeaderProps = Readonly<{ current: Section }>;
 
 export function SiteHeader({ current }: SiteHeaderProps) {
+  useMapPreload(current !== "raleigh");
+
   return (
     <header className="border-be border-line print:hidden">
       <div className="page-shell flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
