@@ -32,7 +32,7 @@ function RouteLine({ stops, legs, connection, tight = false }: RouteLineProps) {
         connection. {second.flight} departs {via} {second.depart}, arrives {destination}{" "}
         {second.arrive}.
       </p>
-      <div className="grid grid-route items-center gap-x-2 sm:gap-x-3" aria-hidden="true">
+      <div className="grid grid-route items-center gap-x-1 sm:gap-x-3" aria-hidden="true">
         <span className="type-data text-2xl leading-none font-medium sm:text-3xl">{origin}</span>
         <FlightPath flight={first.flight} />
         <span
