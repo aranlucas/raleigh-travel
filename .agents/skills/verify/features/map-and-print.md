@@ -27,6 +27,7 @@ In print, only the five days show, and each has its plan.
 
 ```sh
 want 'print view' '[["Friday, October 2","Saturday, October 3","Sunday, October 4","Monday, October 5","Tuesday, October 6"],0]' "$(drive 'await page.goto(url); await page.emulateMedia({ media: "print" }); const names = await page.locator("h1:visible").allInnerTexts(); return [names, await page.locator("nav:visible, [role=tablist]:visible").count()]')"
+want 'printed plans' '[9,12,8,8,5]' "$(drive 'return page.locator("section:visible").filter({ has: page.locator("h1") }).evaluateAll(days => days.map(day => day.querySelectorAll("article").length))')"
 shot print true
 drive 'await page.emulateMedia({ media: null })' > /dev/null
 want 'study address' '308 https://oral-boards.vercel.app/study/x' "$(web -o /dev/null -w '%{http_code} %{redirect_url}' "$URL/study/x")"

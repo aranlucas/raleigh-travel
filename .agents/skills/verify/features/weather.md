@@ -29,6 +29,8 @@ FORECAST=$(drive "$panel"); echo "$FORECAST"
 has 'forecast shown' '86°F / 68°F' "$FORECAST"
 drive 'await page.getByRole("region", { name: "Weather & what to wear" }).scrollIntoViewIfNeeded()' > /dev/null
 shot forecast
+NOTES=$(drive 'await page.goto(url + "/packing"); await page.waitForLoadState("networkidle"); return (await page.getByRole("heading", { name: "What the forecast suggests" }).locator("..").innerText()).replace(/\s+/g, " ")'); echo "$NOTES"
+has 'packing notes' 'keep your hooded jacket and spare socks ready for rain' "$NOTES"
 drive 'await page.unroute("**/api/weather"); await page.route("**/api/weather", route => route.fulfill({ status: 503, json: { error: "down" } }));' > /dev/null
 OUTAGE=$(drive "$panel"); echo "$OUTAGE"
 has 'outage shown' 'Latest weather is temporarily unavailable' "$OUTAGE"
